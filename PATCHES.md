@@ -7,6 +7,17 @@ and fetched by CI from `RainerXE/odin-http`.
 Base: upstream `main` at `26da442` ("openssl: update bundled libraries to
 openssl-3.6.5", 2026-11-09). Everything below that is upstream history, unmodified.
 
+Upstream `main` was merged in on 2026-12-01 (tarn uses this fork, see below). Upstream
+took #124 as `e96b1e9`, which fixes `respond_json` only; the `respond_json` patch below is
+kept for the `dev-2026-10` runners and `client.with_json` has the same patch.
+
+## `client.with_json`: same change as `respond_json`
+
+`client/client.odin` calls `json.marshal_to_writer(..., &opt)` as well, and upstream
+`main` still does after `e96b1e9`. tarn imports the client, so it did not compile on
+`dev-2026-11`. `with_json` now calls `json.marshal` and writes the body into the request
+buffer, which builds on both compiler versions. Drop it with the `respond_json` patch.
+
 ## `respond_json`: `json.Marshal_Options` moved to pass-by-value
 
 Odin changed `core:encoding/json` in `dev-2026-11`: `marshal_to_writer` and

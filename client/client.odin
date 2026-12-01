@@ -5,7 +5,6 @@ import "core:bufio"
 import "core:bytes"
 import "core:c"
 import "core:encoding/json"
-import "core:io"
 import "core:log"
 import "core:net"
 import "core:strconv"
@@ -42,9 +41,12 @@ with_json :: proc(r: ^Request, v: any, opt: json.Marshal_Options = {}) -> json.M
 	if r.method == .Get { r.method = .Post }
 	http.headers_set_content_type(&r.headers, http.mime_to_content_type(.Json))
 
-	stream := bytes.buffer_to_stream(&r.body)
-	opt := opt
-	json.marshal_to_writer(io.to_writer(stream), v, &opt) or_return
+	// PATCHED (odinllm): `json.marshal_to_writer` takes its options by pointer up to
+	// Odin dev-2026-10 and by value from dev-2026-11, so `json.marshal` is used, as in
+	// `respond_json` (see PATCHES.md).
+	body := json.marshal(v, opt) or_return
+	defer delete(body)
+	_, _ = bytes.buffer_write(&r.body, body)
 	return nil
 }
 
